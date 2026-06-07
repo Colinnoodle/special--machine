@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>学习伙伴 - 虚拟宠物养成游戏</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif; background: #FFF5F5; overflow-x: hidden; }
+        #app { max-width: 480px; margin: 0 auto; min-height: 100vh; position: relative; }
+        .loading-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; background: linear-gradient(135deg, #FF6B6B, #FFE66D); color: white; position: relative; z-index: 100; }
+        .loading-screen h1 { font-size: 2em; margin-bottom: 20px; }
+        .loading-screen .spinner { width: 40px; height: 40px; border: 4px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="loading-screen" id="loading-screen">
+            <h1>🐾 学习伙伴</h1>
+            <div class="spinner"></div>
+            <p style="margin-top:15px;opacity:0.8">正在加载游戏...</p>
+        </div>
+    </div>
+
+    <!-- 引擎核心 -->
+    <script src="game-engine.js"></script>
+    <!-- UI层 -->
+    <script src="game-ui.js"></script>
+    <!-- 启动入口 -->
+    <script>
+    (function() {
+        'use strict';
+
+        document.addEventListener('DOMContentLoaded', function() {
+            try {
+                // 创建游戏引擎
+                const engine = new GameEngine();
+
+                // 创建UI管理器
+                const ui = new UIManager(engine);
+                ui.init();
+
+                // 注册引擎事件
+                engine.on('levelUp', function(data) {
+                    ui.showLevelUpModal(data.level, data.petName);
+                });
+                engine.on('evolution', function(data) {
+                    ui.showEvolutionModal(data.stageName, data.petName, data.emoji);
+                });
+                engine.on('achievement', function(data) {
+                    ui.showAchievementModal(data.name, data.desc, data.reward);
+                });
+                engine.on('statusWarning', function(data) {
+                    ui.showToast(data.message, 'warning');
+                });
+                engine.on('newDay', function() {
+                    ui.showToast('新的一天开始了！记得签到哦~', 'info');
+                });
+                engine.on('streakUpdate', function(data) {
+                    if (data.streak > 0 && data.streak % 7 === 0) {
+                        ui.showToast('连续学习' + data.streak + '天！太厉害了！🎉', 'success');
+                    }
+                });
+
+                // 如果有存档，显示欢迎回来提示
+                var state = engine.gameState.getState();
+                if (state.pet && state.pet.type && state.player.createdAt) {
+                    var petName = state.pet.nickname || state.pet.name;
+                    setTimeout(function() {
+                        ui.showToast('欢迎回来！' + petName + '想你了~', 'info');
+                    }, 500);
+                }
+
+                // 移除加载画面
+                var loadingScreen = document.getElementById('loading-screen');
+                if (loadingScreen) {
+                    loadingScreen.style.transition = 'opacity 0.3s';
+                    loadingScreen.style.opacity = '0';
+                    setTimeout(function() {
+                        loadingScreen.parentNode.removeChild(loadingScreen);
+                    }, 300);
+                }
+
+                console.log('🎮 学习伙伴游戏加载完成！');
+
+            } catch(e) {
+                console.error('游戏加载失败:', e);
+                document.getElementById('app').innerHTML =
+                    '<div style="padding:40px;text-align:center;color:#FF6B6B;">' +
+                    '<h2>游戏加载失败 😢</h2>' +
+                    '<p style="margin:15px 0;color:#636E72;">' + e.message + '</p>' +
+                    '<pre style="text-align:left;max-width:400px;margin:10px auto;padding:10px;background:#f8f8f8;border-radius:8px;font-size:12px;overflow:auto;max-height:200px;">' + e.stack + '</pre>' +
+                    '<button onclick="location.reload()" style="padding:10px 30px;background:#FF6B6B;color:white;border:none;border-radius:10px;font-size:16px;cursor:pointer;">重新加载</button>' +
+                    '</div>';
+            }
+        });
+    })();
+    </script>
+</body>
+</html>
